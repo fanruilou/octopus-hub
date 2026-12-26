@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="octopus-token" content="__TOKEN__">
+<title>章鱼中枢</title>
+<style>
+  :root{--bg:#f6f5f1;--card:#fff;--ink:#22211f;--mute:#6b6a65;--line:#e2e0d8;--acc:#0f6e56;--acc-bg:#e1f5ee;
+        --warn:#854f0b;--warn-bg:#faeeda;--bad:#a32d2d;--bad-bg:#fcebeb;--ok:#3b6d11;--ok-bg:#eaf3de}
+  @media (prefers-color-scheme: dark){:root{--bg:#1c1c1a;--card:#262624;--ink:#ecebe6;--mute:#a3a29b;--line:#3a3a37;
+        --acc:#5dcaa5;--acc-bg:#0b3a2e;--warn:#fac775;--warn-bg:#412402;--bad:#f09595;--bad-bg:#501313;--ok:#c0dd97;--ok-bg:#173404}}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+  main{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:22px;font-weight:600;margin:0 0 4px} h2{font-size:16px;font-weight:600;margin:0 0 10px}
+  .sub{color:var(--mute);font-size:13px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  label{font-size:13px;color:var(--mute)} textarea,select,input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--bg);
+        border:1px solid var(--line);border-radius:8px;padding:8px}
+  textarea{min-height:150px;resize:vertical}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0}
+  .row>*{flex:1;min-width:200px} .row>button,.row>.err{flex:0 0 auto;min-width:0}
+  button{font:inherit;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:8px;padding:8px 18px;cursor:pointer}
+  button.ghost{background:transparent;color:var(--acc)} button:disabled{opacity:.5;cursor:wait}
+  .comply{display:flex;gap:8px;align-items:flex-start;background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px;font-size:13px}
+  .comply input{margin-top:4px}
+  .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;margin-left:6px}
+  .p-ok{background:var(--ok-bg);color:var(--ok)} .p-warn{background:var(--warn-bg);color:var(--warn)} .p-bad{background:var(--bad-bg);color:var(--bad)}
+  .p-mute{background:var(--bg);color:var(--mute);border:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;font-size:14px} td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:middle}
+  th{font-weight:500;color:var(--mute);font-size:12px} td input{padding:4px 6px}
+  pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:6px 0;font-size:14px}
+  details{margin-top:8px;font-size:13px;color:var(--mute)} details ul{margin:6px 0;padding-left:20px}
+  .notes{font-size:13px;color:var(--warn);margin:6px 0 0;padding-left:18px}
+  .synth{white-space:pre-wrap}
+  .err{color:var(--bad);font-size:13px;margin-left:8px}
+  .status{font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+  <h1>章鱼中枢</h1>
+  <div class="sub">一个中枢 + 多条专门的腕 · 数据只在本机处理 · <a href="/cards" style="color:var(--acc)">经验卡片</a> · <span id="status" class="status">正在检查本地模型…</span></div>
+
+  <section class="card">
+    <h2>提交任务</h2>
+    <div class="row">
+      <div><label for="arm">交给哪条腕</label>
+        <select id="arm"><option value="">自动判断（推荐）</option><option>表单腕</option><option>语义腕</option><option>因果腕</option><option>视觉腕</option><option>经验腕</option></select></div>
+      <div><label for="files">表格照片，或访谈包 / 卡片种子 / 专家文章（可选）</label><input id="files" type="file" accept="image/*,.pdf,.json,.txt,.md" multiple></div>
+    </div>
+    <label for="text">粘贴文字（例如手机相册"提取文字"得到的表格内容，或一段需要体检的话）</label>
+    <textarea id="text" placeholder="巡查日期：2026年10月12日&#10;巡查人：张三&#10;区域：一号&#10;……"></textarea>
+    <div class="row"><label class="comply"><input id="comply" type="checkbox"><span id="complyText">我确认内容只含安全数据或行政数据。</span></label></div>
+    <div class="row" style="flex:0"><button id="go">提交</button><span id="err" class="err"></span></div>
+  </section>
+
+  <section id="out"></section>
+</main>
+
+<script nonce="__NONCE__">
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let TH = {"需复核":0.85};
+
+/* 提交时带上本页令牌。程序重启后令牌会换：自动取一次新的再试，已经填好的内容不会丢 */
+let TOKEN = document.querySelector('meta[name="octopus-token"]').content;
+async function send(url, opt){
+  const go = () => fetch(url, {...opt, method:"POST", headers:{...(opt.headers||{}), "X-Octopus-Token":TOKEN}});
+  let r = await go();
+  if (r.status === 403 && (await r.clone().json().catch(()=>({})))["令牌过期"]){
+    const m = (await (await fetch(location.pathname)).text()).match(/name="octopus-token" content="([^"]+)"/);
+    if (m){ TOKEN = m[1]; r = await go(); }
+  }
+  return r;
+}
+
+fetch("/api/status").then(r=>r.json()).then(s=>{
+  TH = s["阈值"];
+  $("#status").textContent = `本地模型：${s["本地模型"]}${s["视觉模型"]?"（"+s["视觉模型"]+"）":""} · 表单识别：${s["表单识别后端"]}`;
+  $("#complyText").textContent = s["合规声明"];
+}).catch(()=>{$("#status").textContent="无法连接中枢";});
+
+function confPill(c){
+  if (c >= TH["需复核"]) return `<span class="pill p-ok">${c.toFixed(2)}</span>`;
+  if (c >= 0.5) return `<span class="pill p-warn">${c.toFixed(2)} 请核对</span>`;
+  return `<span class="pill p-bad">${c.toFixed(2)} 很可能有误</span>`;
+}
+function statusPill(r){
+  if (r["状态"] !== "完成") return `<span class="pill p-mute">${esc(r["状态"])}</span>`;
+  return r["需要复核"] ? `<span class="pill p-warn">需人工核对</span>` : `<span class="pill p-ok">把握较高</span>`;
+}
+const HIDDEN = new Set(["内网录入文本","表格行","摘要"]);
+
+function renderReceipt(r){
+  const box = document.createElement("div");
+  box.className = "card"; box.dataset.id = r["回执编号"];
+  let h = `<h2>${esc(r["腕"])} ${statusPill(r)} ${r["状态"]==="完成"?confPill(r["置信度"]):""}</h2>`;
+  if (r["上游回执"]) h += `<div class="status">由上一条腕直连传来</div>`;
+  const c = r["结论"] || {};
+  if (r["腕"] === "表单腕" && r["状态"] === "完成") {
+    h += `<table><tr><th>栏目</th><th>识别结果（可直接修改）</th><th>把握</th></tr>`;
+    for (const [k,v] of Object.entries(c)) {
+      if (k.startsWith("_") || HIDDEN.has(k)) continue;
+      const conf = r["字段置信度"][k] ?? 0;
+      h += `<tr><td>${esc(k)}</td><td><input type="text" data-field="${esc(k)}" value="${esc(v)}"></td><td>${confPill(conf)}</td></tr>`;
+    }
+    h += `</table><div class="row" style="flex:0"><button class="ghost save">保存修改</button><span class="err"></span></div>`;
+    h += `<label>内网录入文本</label><pre class="copytext">${esc(c["内网录入文本"])}</pre>
+          <div class="row" style="flex:0"><button class="ghost copy" data-k="内网录入文本">复制录入文本</button>
+          <button class="ghost copy" data-k="表格行">复制为表格行</button></div>`;
+  } else if (r["腕"] === "经验腕" && r["状态"] === "完成") {
+    h += `<p>${esc(c["摘要"])}</p>`;
+    if (c["回答"]) h += `<pre>${esc(c["回答"])}</pre>`;
+    if ((c["卡片"]||[]).length) h += `<table><tr><th>卡片</th><th>对象</th><th>类型</th><th>贡献者</th><th>状态</th></tr>${c["卡片"].map(k=>`<tr><td><a href="/cards#${esc(k["编号"])}">${esc(k["编号"])}</a></td><td>${esc(k["对象"])}</td><td>${esc(k["类型"])}</td><td>${esc(k["贡献者"])}</td><td>${esc(k["状态"])}</td></tr>`).join("")}</table><p><a href="/cards">去经验卡片页面请本人审核 →</a></p>`;
+  } else if (r["腕"] === "语义腕" && r["状态"] === "完成") {
+    h += `<p>${esc(c["摘要"])}</p>`;
+    if ((r["依据"]||[]).length) h += `<ul>${r["依据"].map(e=>`<li>${esc(e)}</li>`).join("")}</ul>`;
+  }
+  if ((r["提示"]||[]).length) h += `<ul class="notes">${r["提示"].map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`;
+  if (r["腕"] === "表单腕" && (r["依据"]||[]).length)
+    h += `<details><summary>识别依据</summary><ul>${r["依据"].map(e=>`<li>${esc(e)}</li>`).join("")}</ul></details>`;
+  box.innerHTML = h;
+  box._data = r;
+
+  box.querySelectorAll(".copy").forEach(b => b.onclick = async () => {
+    const text = box._data["结论"][b.dataset.k] || "";
+    try { await navigator.clipboard.writeText(text); b.textContent = "已复制"; }
+    catch { b.textContent = "复制失败，请手动选中"; }
+    setTimeout(()=> b.textContent = b.dataset.k==="表格行"?"复制为表格行":"复制录入文本", 1500);
+  });
+  const save = box.querySelector(".save");
+  if (save) save.onclick = async () => {
+    const err = save.nextElementSibling; err.textContent = "";
+    const changed = [...box.querySelectorAll("input[data-field]")]
+      .filter(i => String(box._data["结论"][i.dataset.field] ?? "") !== i.value);
+    if (!changed.length) { err.textContent = "没有改动"; return; }
+    let latest = null;
+    for (const i of changed) {
+      const res = await send("/api/correct", {headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({receipt_id: box._data["回执编号"], field: i.dataset.field, value: i.value})});
+      if (!res.ok) { err.textContent = "保存失败"; return; }
+      latest = await res.json();
+    }
+    box.replaceWith(renderReceipt(latest));
+  };
+  return box;
+}
+
+$("#go").onclick = async () => {
+  const err = $("#err"); err.textContent = "";
+  const files = $("#files").files, text = $("#text").value;
+  if (!files.length && !text.trim()) { err.textContent = "请上传照片或粘贴文字"; return; }
+  const media = [...files].filter(f => !/\.(json|txt|md)$/i.test(f.name));
+  if (media.length && !$("#comply").checked) { err.textContent = "上传照片前请先勾选合规确认"; return; }
+  const fd = new FormData();
+  fd.append("text", text); fd.append("arm", $("#arm").value);
+  fd.append("compliance", $("#comply").checked ? "1" : "0");
+  for (const f of files) fd.append("files", f);
+  $("#go").disabled = true; $("#go").textContent = "处理中…";
+  try {
+    const rp = await send("/api/process", {body: fd}), res = await rp.json();
+    if (!rp.ok) throw res["错误"] || rp.status;
+    const out = $("#out"); out.innerHTML = "";
+    const s = document.createElement("div"); s.className = "card";
+    const route = res["路由"] ? `路由：${res["路由"]["方式"]} → ${res["路由"]["腕"].join("、")}（${esc(res["路由"]["理由"])}）` : "";
+    s.innerHTML = `<h2>综合</h2><div class="synth">${esc(res["综合"])}</div><div class="status" style="margin-top:6px">${route}</div>
+      <details><summary>中枢决策轨迹</summary><ul>${(res["轨迹"]||[]).map(t=>`<li>${esc(t.step)}：${esc(t.detail)}</li>`).join("")}</ul></details>`;
+    out.appendChild(s);
+    for (const r of res["回执"]) out.appendChild(renderReceipt(r));
+  } catch (e) { err.textContent = "处理失败：" + e; }
+  finally { $("#go").disabled = false; $("#go").textContent = "提交"; }
+};
+</script>
+</body>
+</html>

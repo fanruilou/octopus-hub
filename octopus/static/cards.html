@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="octopus-token" content="__TOKEN__">
+<title>经验卡片</title>
+<style>
+  :root{--bg:#f6f5f1;--card:#fff;--ink:#22211f;--mute:#6b6a65;--line:#e2e0d8;--acc:#0f6e56;--acc-bg:#e1f5ee;
+        --warn:#854f0b;--warn-bg:#faeeda;--bad:#a32d2d;--bad-bg:#fcebeb;--ok:#3b6d11;--ok-bg:#eaf3de;--min:#6a3fa0;--min-bg:#efe7fa}
+  @media (prefers-color-scheme: dark){:root{--bg:#1c1c1a;--card:#262624;--ink:#ecebe6;--mute:#a3a29b;--line:#3a3a37;
+        --acc:#5dcaa5;--acc-bg:#0b3a2e;--warn:#fac775;--warn-bg:#412402;--bad:#f09595;--bad-bg:#501313;--ok:#c0dd97;--ok-bg:#173404;--min:#c8a8f0;--min-bg:#2e2140}}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:22px;font-weight:600;margin:0 0 4px} h2{font-size:16px;font-weight:600;margin:0 0 10px} h3{font-size:14px;margin:14px 0 6px}
+  a{color:var(--acc)} .sub{color:var(--mute);font-size:13px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  label{font-size:12.5px;color:var(--mute);display:flex;flex-direction:column;gap:3px}
+  input[type=text],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+  textarea{min-height:58px;resize:vertical}
+  button{font:inherit;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:8px;padding:6px 14px;cursor:pointer;white-space:nowrap}
+  button.ghost{background:transparent;color:var(--acc)} button.danger{border-color:var(--bad);color:var(--bad);background:transparent}
+  button:disabled{opacity:.45;cursor:default}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.row>label{flex:1;min-width:160px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:14px;align-items:start}
+  @media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:2px 10px;font-size:13px}
+  .chip[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .list{display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow:auto}
+  .it{border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;background:var(--card)}
+  .it:hover,.it.on{border-color:var(--acc)} .it .t{font-weight:600}
+  .meta{font-size:12px;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .pill{display:inline-block;font-size:11.5px;padding:0 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+  .s-待本人审核{background:var(--warn-bg);color:var(--warn);border-color:transparent}.s-本人已确认{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+  .s-已共享{background:var(--acc-bg);color:var(--acc);border-color:transparent}.s-已撤回{text-decoration:line-through}
+  .k-少数意见{background:var(--min-bg);color:var(--min);border-color:transparent}
+  .quote{border-left:3px solid var(--line);padding:2px 10px;margin:4px 0;font-size:14px}.quote small{display:block;color:var(--mute);font-size:12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 12px}
+  .msg{font-size:13px;margin-left:6px}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+  .hint{font-size:12.5px;color:var(--mute);margin:4px 0}
+  .ans{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px}
+  .log{font-size:12px;color:var(--mute);margin:0;padding-left:18px}
+  .who{background:var(--warn-bg);border-radius:8px;padding:8px 10px}
+  .sl{border:1px dashed var(--min);border-radius:8px;padding:6px 10px;margin:4px 0;font-size:13.5px}.sl b{color:var(--min)}.sl .ask{color:var(--mute);font-size:13px;margin-top:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>经验卡片</h1>
+  <div class="sub"><a href="/">← 章鱼中枢</a> · 机器整理的卡片必须由贡献者本人逐张核对、确认后，才会被用来回答新人的问题。 <span id="stat"></span></div>
+
+  <section class="card who">
+    <div class="row">
+      <label>当前操作人（坐在电脑前的人：贡献者本人的代号，如 E1；或试点负责人）<input type="text" id="by" placeholder="E1"></label>
+      <span class="hint" style="flex:2">只有操作人和卡片贡献者一致时，"本人确认"按钮才能用。请贡献者本人在场核对，或由他本人操作。</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>问经验</h2>
+    <div class="row"><label style="flex:3">问题<input type="text" id="q" placeholder="例如：巡查泵房时先看哪里？"></label>
+      <label style="flex:1">提问人代号（可空）<input type="text" id="asker" placeholder="N1"></label><button id="askBtn">提问</button></div>
+    <div id="ans"></div>
+  </section>
+
+  <div class="layout">
+    <section class="card">
+      <h2>卡片</h2>
+      <div class="chips" id="chips"></div>
+      <div class="row"><label>贡献者<input type="text" id="fwho" placeholder="E1"></label><label>搜索<input type="text" id="fq" placeholder="对象、内容、原话"></label></div>
+      <div class="list" id="list" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:10px"><button class="ghost" id="exp">导出已共享到经验交换仓库的卡片</button></div>
+    </section>
+    <section class="card" id="ed"><p class="hint">在左边选一张卡片。</p></section>
+  </div>
+</main>
+<script nonce="__NONCE__">
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* 提交时带上本页令牌。程序重启后令牌会换：自动取一次新的再试，已经填好的内容不会丢 */
+let TOKEN = document.querySelector('meta[name="octopus-token"]').content;
+async function send(url, opt){
+  const go = () => fetch(url, {...opt, method:"POST", headers:{...(opt.headers||{}), "X-Octopus-Token":TOKEN}});
+  let r = await go();
+  if (r.status === 403 && (await r.clone().json().catch(()=>({})))["令牌过期"]){
+    const m = (await (await fetch(location.pathname)).text()).match(/name="octopus-token" content="([^"]+)"/);
+    if (m){ TOKEN = m[1]; r = await go(); }
+  }
+  return r;
+}
+const LS = {get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const STATES = ["全部","草稿","待本人审核","本人已确认","已共享","已撤回"];
+const TYPES = ["观察要点","判断依据","操作做法","经验法则","反例与教训","不同意见"];
+const KEYS = ["看什么","看到什么说明什么","然后怎么做","为什么","新人常见错误"];
+let F = {status: LS.get("cards.status","待本人审核")}, CUR = null;
+$("#by").value = LS.get("cards.by",""); $("#by").oninput = () => { LS.set("cards.by", $("#by").value.trim()); if (CUR) renderEditor(CUR); };
+
+function chips(){ $("#chips").innerHTML = STATES.map(s=>`<button class="chip" aria-pressed="${(F.status||"全部")===s}" data-s="${s}">${s}</button>`).join(""); }
+$("#chips").onclick = e => { const b=e.target.closest("[data-s]"); if(!b) return; F.status = b.dataset.s==="全部" ? "" : b.dataset.s; LS.set("cards.status", F.status); chips(); load(); };
+let tm; for (const id of ["fwho","fq"]) $("#"+id).oninput = () => { clearTimeout(tm); tm = setTimeout(load, 250); };
+
+async function load(){
+  const p = new URLSearchParams({status:F.status||"", who:$("#fwho").value.trim(), q:$("#fq").value.trim()});
+  const rows = await (await fetch("/api/cards?"+p)).json();
+  $("#list").innerHTML = rows.length ? rows.map(c=>`<div class="it ${CUR&&CUR.卡片.卡片编号===c.编号?"on":""}" data-id="${esc(c.编号)}">
+      <div class="t">${esc(c.对象||"（未指定对象）")} <span class="pill">${esc(c.类型)}</span></div>
+      <div class="meta"><span class="pill s-${esc(c.状态)}">${esc(c.状态)}</span><span class="pill k-${esc(c.观点归属)}">${esc(c.观点归属)}</span>
+        <span>${esc(c.贡献者.join("、"))}</span><span>${c.原话数} 句原话</span>${c.有内容?"":"<span>内容待补写</span>"}${c.说看不一致?`<span class="pill k-少数意见">说与看不一致 ${c.说看不一致}</span>`:""}</div></div>`).join("")
+    : '<p class="hint">没有符合条件的卡片。</p>';
+  const st = await (await fetch("/api/stats")).json(); const s = st["经验卡片"]||{};
+  $("#stat").textContent = Object.entries(s).map(([k,v])=>`${k} ${v}`).join(" · ");
+}
+$("#list").onclick = e => { const it=e.target.closest("[data-id]"); if(it) open(it.dataset.id); };
+
+async function open(id){ const r = await fetch("/api/cards/"+encodeURIComponent(id)); if(!r.ok) return; CUR = await r.json(); location.hash = id; renderEditor(CUR); load(); }
+
+function renderEditor(d){
+  const c = d.卡片, by = $("#by").value.trim(), mine = c.贡献者.some(p=>p.代号===by), dead = c.状态==="已撤回";
+  const ro = dead ? "disabled" : "";
+  const sel = (id, opts, v) => `<select id="${id}" ${ro}>${opts.map(o=>`<option ${o===v?"selected":""}>${o}</option>`).join("")}</select>`;
+  $("#ed").innerHTML = `<h2>${esc(c.卡片编号)} <span class="pill s-${esc(c.状态)}">${esc(c.状态)}</span> <span class="pill k-${esc(c.观点归属)}">${esc(c.观点归属)}</span></h2>
+    <div class="meta" style="margin-bottom:8px">贡献者：${esc(c.贡献者.map(p=>p.代号+(p.姓名?"（"+p.姓名+"）":"")).join("、"))} · 整理方式：${esc(c.整理方式||"—")} ${c.来源?"· 来源："+esc(c.来源):""}</div>
+    ${c.待访谈问题 && !c.原话.length ? `<p class="hint">访谈时可以问：${esc(c.待访谈问题)}</p>` : ""}
+    <div class="grid">
+      <label>类型${sel("e-type", TYPES, c.类型)}</label>
+      <label>观点归属${sel("e-kind", ["共识","少数意见","待定"], c.观点归属)}</label>
+      <label>任务/场景<input type="text" id="e-task" value="${esc(c.场景.任务)}" ${ro}></label>
+      <label>对象<input type="text" id="e-obj" value="${esc(c.场景.对象)}" ${ro}></label>
+      <label style="grid-column:1/-1">适用条件（在什么情况下这样做）<input type="text" id="e-cond" value="${esc(c.场景.条件)}" ${ro}></label>
+    </div>
+    <h3>内容（用本人的意思写；没说过的留空）</h3>
+    ${KEYS.map(k=>`<label>${k}<textarea data-k="${k}" ${ro}>${esc(c.内容[k])}</textarea></label>`).join("")}
+    <h3>原话（一字不改，只能看不能改）</h3>
+    ${c.原话.length ? c.原话.map(q=>`<div class="quote">${esc(q.文本)}<small>${esc(q.出处)}</small></div>`).join("") : '<p class="hint">还没有原话。可以先做回放访谈，把访谈包导入中枢，会自动并入这张卡片。</p>'}
+    ${(c.说看对照||[]).length ? `<h3>说的和看的（下次访谈可以问）</h3><p class="hint">专家说的和眼动记录不一致的地方。这不是谁错了，往往正是他自己没意识到的经验。不影响本人确认。</p>${c.说看对照.map(f=>`<div class="sl"><b>${esc(f.类型)}</b> · ${esc(f.说明)}<div class="ask">可以问：${esc(f.建议追问)}</div></div>`).join("")}` : ""}
+    ${(c.证据.眼动||[]).length ? `<h3>眼动证据</h3><ul class="log">${c.证据.眼动.map(e=>`<li>${esc(e.会话||"")} · ${esc(e.兴趣区||"")} ${e.首次注视秒!=null?"· 首次 "+esc(e.首次注视秒)+" 秒":""} ${e.停留秒!=null?"· 停留 "+esc(e.停留秒)+" 秒":""} ${e.视频秒?"· 视频 "+esc(JSON.stringify(e.视频秒)):""}</li>`).join("")}</ul>` : ""}
+    ${(c.证据.动作||[]).length ? `<h3>动作证据</h3><ul class="log">${c.证据.动作.map(e=>`<li>${esc(e.会话||"")} · ${e.动作==="手接近"?"手伸向 "+esc(e.兴趣区||"")+(e.没看过?"（没看先伸手）":e.眼手时差!=null?"（先看 "+esc(e.眼手时差)+" 秒）":""):esc(e.动作)+"（在看 "+esc(e.在看||"")+"）"} · 视频 ${esc(e.起)}–${esc(e.止)} 秒</li>`).join("")}</ul>` : ""}
+    ${(c.相关卡片||[]).length ? `<h3>相关卡片</h3><p class="hint">${c.相关卡片.map(r=>`<a href="#${esc(r.编号)}" data-open="${esc(r.编号)}">${esc(r.编号)}</a>（${esc(r.关系)}）`).join("、")}</p>` : ""}
+    <div class="row" style="margin-top:12px"><button id="b-save" ${ro}>保存修改</button><button class="ghost" id="b-submit" ${c.状态==="草稿"?"":"disabled"}>提交本人审核</button><span class="msg" id="msg"></span></div>
+    <h3>本人确认</h3>
+    <div class="grid">
+      <label>署名方式${sel("e-sign", ["代号","实名","匿名"], c.署名方式)}</label>
+      <label>共享范围${sel("e-scope", ["仅本人","培训组","单位内","经验交换仓库"], c.共享范围)}</label>
+      <label>实名时显示的名字<input type="text" id="e-name" value="${esc((c.贡献者[0]||{}).姓名||"")}" ${ro}></label>
+    </div>
+    <p class="hint"><b>共享范围管不到谁能看见。</b>能打开这个页面的人，看得到全部卡片。范围现在只管两件事：选“仅本人”的，不会拿来回答别人的提问；选“经验交换仓库”并点了共享的，才会被导出。“培训组”和“单位内”目前只是记录，效果一样。</p>
+    <p class="hint">导出的卡片不带文件名；没选“实名”的不带真名，选“匿名”的连代号也不带。但内容和原话里写到的人名、地名，程序认不出来，确认前请自己看一遍。匿名卡片“至少 3 人说过类似的经验才公开”的门槛，本程序不检查，点了共享就能导出；要到经验交换仓库那边公开时才检查。</p>
+    <div class="row"><button id="b-confirm" ${mine && !dead ? "" : "disabled"} title="${mine?"":"当前操作人不是这张卡片的贡献者"}">本人确认</button>
+      <button class="ghost" id="b-share" ${c.状态==="本人已确认"?"":"disabled"}>共享到所选范围</button>
+      <button class="danger" id="b-withdraw" ${dead?"disabled":""}>撤回</button></div>
+    ${!mine && !dead ? `<p class="hint">当前操作人${by?"（"+esc(by)+"）":""}不是贡献者，可以帮忙修改，但确认必须由 ${esc(c.贡献者.map(p=>p.代号).join("、"))} 本人做。</p>` : ""}
+    ${["本人已确认","已共享"].includes(c.状态) ? `<p class="hint">这张卡片已经确认过。不管谁改了内容，都会退回“待本人审核”，重新确认后才会再用${c.状态==="已共享"?"；已经导出去的卡片包收不回来":""}。</p>` : ""}
+    <h3>审核记录</h3><ul class="log">${d.操作记录.map(e=>`<li>${esc(e.created_at)} · ${esc(e.by_whom)} · ${esc(e.action)}${e.detail&&e.action!=="修改"&&!e.action.startsWith("修改")?" · "+esc(e.detail):""}</li>`).join("")}</ul>`;
+  $("#ed").querySelectorAll("[data-open]").forEach(a=>a.onclick=e=>{e.preventDefault(); open(a.dataset.open);});
+  if (dead) return;
+  $("#b-save").onclick = () => save();
+  $("#b-submit").onclick = () => act("submit");
+  $("#b-confirm").onclick = async () => {
+    const nm = $("#e-name").value.trim(), sign = $("#e-sign").value, scope = $("#e-scope").value;   // 先记下选择：保存会重画表单
+    const ch = changes();
+    if (Object.keys(ch).length && !(await post("edit", {changes: ch, seen: CUR.卡片.更新}, false))) return;
+    act("confirm", {sign, scope, seen: CUR.卡片.更新, ...(sign==="实名" ? {name: nm} : {})});
+  };
+  $("#b-share").onclick = () => {
+    if ($("#e-sign").value !== c.署名方式 || $("#e-scope").value !== c.共享范围 || Object.keys(changes()).length)
+      return msg("页面上有还没确认的改动。请本人先点“本人确认”，再共享", "err");
+    act("share");
+  };
+  $("#b-withdraw").onclick = () => { const why = prompt("撤回后这张卡片的内容会被清空，不能恢复。撤回原因（可空）："); if (why===null) return; act("withdraw", {reason: why}); };
+}
+function changes(){
+  const c = CUR.卡片, ch = {};
+  const put = (p, v, old) => { if ((v??"") !== (old??"")) ch[p] = v; };
+  put("类型", $("#e-type").value, c.类型); put("观点归属", $("#e-kind").value, c.观点归属);
+  put("场景.任务", $("#e-task").value.trim(), c.场景.任务); put("场景.对象", $("#e-obj").value.trim(), c.场景.对象); put("场景.条件", $("#e-cond").value.trim(), c.场景.条件);
+  document.querySelectorAll("#ed textarea[data-k]").forEach(t => put("内容."+t.dataset.k, t.value.trim(), c.内容[t.dataset.k]));
+  return ch;
+}
+async function save(quiet){ const ch = changes(); if (!Object.keys(ch).length){ if(!quiet) msg("没有改动",""); return true; } return await post("edit", {changes: ch}); }
+async function act(a, extra){ return post(a, extra||{}); }
+async function post(action, body, rerender=true){
+  const by = $("#by").value.trim(); if (!by){ msg("请先在上方填写当前操作人","err"); $("#by").focus(); return false; }
+  const was = CUR.卡片.状态;
+  const r = await send(`/api/cards/${encodeURIComponent(CUR.卡片.卡片编号)}/${action}`, {headers:{"Content-Type":"application/json"}, body: JSON.stringify({by, ...body})});
+  const d = await r.json();
+  if (!r.ok){ msg(d.错误 || "没有完成", "err"); return false; }
+  CUR = d; if (rerender){ renderEditor(CUR); msg({edit: was!==d.卡片.状态 ? "已保存。内容改过，请本人重新确认" : "已保存",submit:"已提交本人审核",confirm:"本人已确认",share:"已共享",withdraw:"已撤回，内容已清空"}[action]||"完成","ok"); load(); }
+  return true;
+}
+function msg(t, k){ const m=$("#msg"); if(m){ m.className="msg "+(k||""); m.textContent=t; } }
+
+$("#askBtn").onclick = async () => {
+  const q = $("#q").value.trim(); if(!q) return;
+  $("#askBtn").disabled = true; $("#ans").innerHTML = '<p class="hint">正在找卡片…</p>';
+  try{ const d = await (await send("/api/ask",{headers:{"Content-Type":"application/json"},body:JSON.stringify({q, who:$("#asker").value.trim()})})).json();
+    $("#ans").innerHTML = `<p class="hint">${esc(d.摘要)}</p>${d.回答?`<div class="ans">${esc(d.回答).replace(/\[(EXP-\d{8}-[0-9a-f]{6})\]/g,'<a href="#$1" data-open="$1">[$1]</a>')}</div>`:""}${(d.提示||[]).map(n=>`<p class="hint">${esc(n)}</p>`).join("")}`;
+    $("#ans").querySelectorAll("[data-open]").forEach(a=>a.onclick=e=>{e.preventDefault(); open(a.dataset.open);});
+  } finally { $("#askBtn").disabled = false; }
+};
+$("#q").addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.isComposing) $("#askBtn").click(); });
+$("#exp").onclick = () => { location.href = "/api/cards_export"; };
+chips(); load(); if (location.hash.length > 1) open(decodeURIComponent(location.hash.slice(1)));
+</script>
+</body>
+</html>
