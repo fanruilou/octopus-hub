@@ -1,0 +1,52 @@
+# ———— 真实数据，绝不能入库 ————
+# 数据库、经验卡片、训练数据都在 data/ 里，含巡查内容和人名
+data/
+*.db
+*.db-*
+*.sqlite*
+
+# 导出到别处的同类文件，也一并挡住
+训练数据*.jsonl
+共享卡片*.json
+经验卡片种子*.json
+*访谈包*.json
+
+# 现场照片、录音、录像（README 要用的截图放进 docs/）
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.bmp
+*.webp
+*.tif
+*.tiff
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.m4v
+*.wav
+*.mp3
+*.m4a
+!docs/*.png
+!docs/*.jpg
+
+# 你们自己的表格模板和考题：含真实位置编码的，文件名用“本地_”开头
+templates/本地_*
+evals/本地_*
+
+# 密钥
+.env*
+*.key
+*.pem
+
+# 程序和系统自动生成的
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
